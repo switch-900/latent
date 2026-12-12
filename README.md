@@ -14,7 +14,15 @@ In **Settings → Pages**, choose **Deploy from a branch**, **main**, **/(root)*
 - Individual and batch JSON export. Reports can contain sensitive information.
 - No uploads, analytics, external libraries, or persistent storage. The site itself is fetched from GitHub Pages.
 
-This is an inspection-only initial deployment reconstructed from the original pasted source. It does not yet include the original metadata editor, full C2PA/JUMBF claim decoding or signature validation, detailed IPTC extraction, complete HEIF/QuickTime metadata, or every original parser feature. Results are best-effort, not proof of AI generation, authenticity or absence of private data.
+## Batch image cleaning
+
+1. Add JPEG, PNG or WebP files. Supported files are automatically selected as scans finish; use checkboxes or Select all supported to change the batch.
+2. Click **Clean selected**. Recognised metadata carriers, including EXIF personal fields, XMP, text/comments and provenance carriers, are removed. Minimal EXIF orientation and colour profiles are retained by default; ICC removal is optional and may affect colours.
+3. Click **Prepare ZIP**, then **Download ZIP**. The archive contains all successfully cleaned copies still in the workspace, not originals or failed files. Individual cleaned downloads are available in each file's details.
+
+The output budget is 128 MiB per session. Cleaning uses a separate worker, with a structural second pass and CRC calculation. ZIP32 uses stored entries (no recompression), UTF-8 filenames and duplicate-safe names. Original files are never overwritten. Encoded image payloads are copied without recompression, but rendering can vary when auxiliary metadata is removed. The structural check is not a full image decoder or forensic verification. Invisible/visible watermarks, filename details, retained colour profiles and other undiscovered information may remain. Do not represent cleaned files as proof of human authorship or authenticity.
+
+The full original field-level editor, full C2PA/JUMBF claim decoding or signature validation, detailed IPTC extraction, complete HEIF/QuickTime metadata and some specialist parser features are not yet included. Other formats remain inspection-only.
 
 ## Development
 
