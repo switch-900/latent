@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Inspect file metadata, privacy information and provenance signals locally on your device.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'none'; img-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Latent — Metadata &amp; provenance inspector</title>
+<link rel="stylesheet" href="./style.css">
+<script src="./app.js" defer></script>
+</head>
+<body>
+<main class="shell">
+<header><div><h1>Latent<span>.</span></h1><p class="muted">Metadata &amp; provenance inspector</p></div><span class="local">● Local processing</span></header>
+<section class="intro"><div class="eyebrow">FILE INSPECTION WORKSPACE</div><h2>See what your files reveal.</h2><p>Inspect embedded metadata, identifying information and possible provenance markers. Files stay on your device.</p></section>
+<div class="metrics" aria-label="Batch summary"><div><strong id="total">0</strong><span>Files</span></div><div><strong id="done">0</strong><span>Scanned</span></div><div><strong id="gps">0</strong><span>Location hints</span></div><div><strong id="signals">0</strong><span>Provenance hints</span></div></div>
+<div class="workspace">
+<aside class="panel sidebar"><div class="panel-head"><h2>Files</h2><button id="clear" class="quiet" disabled>Clear all</button></div>
+<div id="drop"><span class="upload-icon" aria-hidden="true">↑</span><strong>Drop files here</strong><span class="muted">Up to 50 files · 64 MiB each</span><button id="pick" class="primary">Add files</button><input type="file" id="input" multiple hidden></div>
+<div class="queue-tools"><input id="search" type="search" placeholder="Find a file" aria-label="Search filenames"><button id="batch" disabled>Export batch</button></div>
+<div id="list" aria-label="File queue"></div>
+<div class="progress"><progress id="progress" max="1" value="0"></progress><p id="status" role="status" aria-live="polite">No files selected</p><p id="notice" role="alert"></p></div>
+</aside>
+<section class="panel inspector" aria-label="Selected file"><div id="empty" class="empty"><div class="eyebrow">GET STARTED</div><h2>Your inspection starts here.</h2><p>Choose several files or drag them into the workspace. Select a file to explore its results.</p><p class="muted">Metadata is not proof of origin. Content Credentials signatures are not verified in this release.</p></div>
+<div id="detail" hidden><div id="filehead"></div><nav id="tabs" aria-label="Inspection views"><button data-tab="overview" aria-pressed="true">Overview</button><button data-tab="metadata" aria-pressed="false">Metadata</button><button data-tab="raw" aria-pressed="false">Raw data</button><button data-tab="edit" aria-pressed="false">Edit</button></nav><div id="view"></div></div></section>
+</div>
+<footer>Latent · No analytics, remote parsing or file uploads. Reports may contain private information. <a href="https://github.com/switch-900/latent" rel="noreferrer">Source code</a></footer>
+</main>
+</body>
+</html>
