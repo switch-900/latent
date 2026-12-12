@@ -7,7 +7,7 @@ const maxFiles=50,maxBytes=64*1024*1024;
 const formatSize=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KiB':(n/1048576).toFixed(1)+' MiB';
 function download(blob,name){const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 function report(data,name){download(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),name);}
-function state(r){if(r.state==='done')return [r.result.format,r.result.location?'Location hints':null,r.result.signals.length?'Provenance hints':null].filter(Boolean).join(' · ');return r.state==='error'?'Scan failed':r.state==='scanning'?'Scanning…':'Queued';}
+function state(r){if(typeof cleaned!=='undefined'&&cleaned.has(r.id))return r.result.format+' · Cleaned';if(r.cleanError)return r.result.format+' · Cleaning failed';if(r.state==='done')return [r.result.format,r.result.location?'Location hints':null,r.result.signals.length?'Provenance hints':null].filter(Boolean).join(' · ');return r.state==='error'?'Scan failed':r.state==='scanning'?'Scanning…':'Queued';}
 function renderQueue(){
  const all=[...records.values()],done=all.filter(r=>r.state==='done'),finished=all.filter(r=>r.state==='done'||r.state==='error');
  $('total').textContent=all.length;$('done').textContent=done.length;$('gps').textContent=done.filter(r=>r.result.location).length;$('signals').textContent=done.filter(r=>r.result.signals.length).length;
@@ -21,10 +21,10 @@ function renderQueue(){
   const ext=r.file.name.split('.').pop().slice(0,5),label=el('span','file-label');
   label.append(el('span','file-name',r.file.name),el('span','file-status',formatSize(r.file.size)+' · '+state(r)));
   pick.append(el('span','file-icon',ext||'FILE'),label);
-  const remove=btn('×',()=>removeFile(r.id),'remove');remove.setAttribute('aria-label','Remove '+r.file.name);row.append(pick,remove);list.append(row);
+  const remove=btn('×',()=>removeFile(r.id),'remove');remove.setAttribute('aria-label','Remove '+r.file.name);if(typeof batchCheckbox==='function'){row.append(batchCheckbox(r));remove.disabled=cleaning;}row.append(pick,remove);list.append(row);
  }
  if(!list.children.length)list.append(el('p','muted',all.length?'No matching files.':'Your file queue is empty.'));
- if(focus)Array.from(list.querySelectorAll('button[data-record]')).find(b=>b.dataset.record===focus)?.focus({preventScroll:true});
+ if(focus)Array.from(list.querySelectorAll('button[data-record]')).find(b=>b.dataset.record===focus)?.focus({preventScroll:true});if(typeof syncBatch==='function')syncBatch();
 }
 function section(title,...children){const box=el('section','section');box.append(el('h3',null,title),...children);return box;}
 function table(obj){const dl=el('dl');for(const [k,v] of Object.entries(obj||{})){if(v===null||v===undefined)continue;const row=el('div','kv');row.append(el('dt',null,k),el('dd',null,typeof v==='object'?JSON.stringify(v,null,2):v));dl.append(row);}return dl;}
@@ -35,7 +35,7 @@ function renderDetail(){
  $('empty').hidden=!!r;$('detail').hidden=!r;if(!r)return;
  if(r.state==='done'&&['JPEG','PNG','WebP','GIF','BMP','AVIF'].includes(r.result.format)&&r.result.dimensions&&r.result.dimensions.width*r.result.dimensions.height<=16000000&&r.file.size<=8*1024*1024){const img=el('img','preview');img.alt='Selected image preview';preview=URL.createObjectURL(r.file);img.src=preview;head.append(img);}
  const info=el('div','file-info');info.append(el('h2',null,r.file.name),el('p',null,formatSize(r.file.size)+' · '+state(r)));head.append(info);
- if(r.result)head.append(btn('Export JSON',()=>report(r.result,r.file.name+'-metadata.json')));
+ if(r.result)head.append(btn('Export JSON',()=>report(r.result,r.file.name+'-metadata.json')));if(typeof cleaned!=='undefined'&&cleaned.has(r.id)){const c=cleaned.get(r.id);head.append(btn('Download cleaned',()=>download(c.blob,cleanName(r.file.name,r.result.format,new Set())),'primary'));}
  for(const b of $('tabs').querySelectorAll('button')){b.setAttribute('aria-pressed',String(b.dataset.tab===tab));b.disabled=r.state!=='done';}
  if(r.state!=='done'){view.append(section(r.state==='error'?'Could not scan':'Processing file',el('p',r.state==='error'?'warn':null,r.error||'Files are scanned one at a time to protect memory.')));if(r.state==='error')view.append(btn('Retry',()=>{r.state='queued';r.error=null;renderQueue();renderDetail();pump();}));return;}
  const x=r.result;
@@ -49,16 +49,16 @@ function renderDetail(){
  }else if(tab==='raw'){
   view.append(section('Raw structure',raw('First 512 bytes',x.hex),raw('Printable strings (bounded)',x.strings.join('\n')),raw('Full JSON report',JSON.stringify(x,null,2))));
  }else{
-  view.append(section('Metadata editing',el('p',null,'This deployment is inspection-only. The original byte-level editor is not included yet. Your files are never modified.')));
+  view.append(typeof cleanPanel==='function'?cleanPanel(r):section('Metadata cleaning',el('p',null,'Cleaning module unavailable. Refresh this page.')));
  }
 }
-function removeFile(id){if(active?.id===id){active.cancel();active=null;}records.delete(id);if(selected===id){selected=records.keys().next().value??null;tab='overview';}renderQueue();renderDetail();pump();}
-function clear(){if(active){active.cancel();active=null;}records.clear();selected=null;tab='overview';$('notice').textContent='';renderQueue();renderDetail();}
-function addFiles(files){let rejected=0;for(const file of files){if(records.size>=maxFiles||file.size>maxBytes){rejected++;continue;}const id=++serial;records.set(id,{id,file,state:'queued'});if(selected===null)selected=id;}$('notice').textContent=rejected?rejected+' file(s) skipped: file count or size limit.':'';renderQueue();renderDetail();pump();}
+function removeFile(id){if(typeof cleaning!=='undefined'&&cleaning)return;if(typeof batchForget==='function')batchForget(id);if(active?.id===id){active.cancel();active=null;}records.delete(id);if(selected===id){selected=records.keys().next().value??null;tab='overview';}renderQueue();renderDetail();pump();}
+function clear(){if(typeof cleaning!=='undefined'&&cleaning)return;if(typeof batchReset==='function')batchReset();if(active){active.cancel();active=null;}records.clear();selected=null;tab='overview';$('notice').textContent='';renderQueue();renderDetail();}
+function addFiles(files){if(typeof cleaning!=='undefined'&&cleaning)return;let rejected=0;for(const file of files){if(records.size>=maxFiles||file.size>maxBytes){rejected++;continue;}const id=++serial;records.set(id,{id,file,state:'queued'});if(selected===null)selected=id;}$('notice').textContent=rejected?rejected+' file(s) skipped: file count or size limit.':'';renderQueue();renderDetail();pump();}
 function pump(){
- if(active)return;const r=[...records.values()].find(v=>v.state==='queued');if(!r)return;
+ if(active||(typeof cleaning!=='undefined'&&cleaning))return;const r=[...records.values()].find(v=>v.state==='queued');if(!r)return;
  r.state='scanning';let worker,timer;
- function finish(error,result){if(active?.id!==r.id)return;active.cancel();active=null;r.state=error?'error':'done';r.error=error;r.result=result;renderQueue();if(selected===r.id)renderDetail();pump();}
+ function finish(error,result){if(active?.id!==r.id)return;active.cancel();active=null;r.state=error?'error':'done';r.error=error;r.result=result;if(!error&&typeof cleanable==='function'&&cleanable(r))cleanSelection.add(r.id);renderQueue();if(selected===r.id)renderDetail();pump();}
  try{worker=new Worker('./worker.js');active={id:r.id,cancel(){clearTimeout(timer);worker.terminate();}};timer=setTimeout(()=>finish('Scan timed out (25 seconds).'),25000);worker.onmessage=e=>finish(e.data.error,e.data.result);worker.onerror=()=>finish('Worker failed to run.');worker.postMessage(r.file);}
  catch(e){if(active?.id===r.id){active.cancel();active=null;}r.state='error';r.error='Could not start worker: '+e.message;queueMicrotask(pump);}
  renderQueue();if(selected===r.id)renderDetail();
