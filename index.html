@@ -8,6 +8,7 @@
 <title>Latent — Metadata &amp; provenance inspector</title>
 <link rel="stylesheet" href="./style.css">
 <script src="./app.js" defer></script>
+<script src="./batch.js" defer></script>
 </head>
 <body>
 <main class="shell">
@@ -19,6 +20,13 @@
 <div id="drop"><span class="upload-icon" aria-hidden="true">↑</span><strong>Drop files here</strong><span class="muted">Up to 50 files · 64 MiB each</span><button id="pick" class="primary">Add files</button><input type="file" id="input" multiple hidden></div>
 <div class="queue-tools"><input id="search" type="search" placeholder="Find a file" aria-label="Search filenames"><button id="batch" disabled>Export batch</button></div>
 <div id="list" aria-label="File queue"></div>
+<section class="batch-tools" aria-label="Batch image cleaning">
+<div class="batch-select"><label class="select-all"><input id="select-all" type="checkbox"> Select all supported</label><span id="selected-count">0 selected</span></div>
+<label class="clean-option"><input id="drop-icc" type="checkbox"> Also remove ICC colour profile</label>
+<p class="batch-help">JPEG, PNG and WebP. Removes recognised metadata carriers; retains orientation. Originals remain untouched.</p>
+<div class="batch-actions"><button class="primary" id="clean-selected" disabled>Clean selected</button><button id="zip-build" disabled>Prepare ZIP (0)</button><a id="zip-ready" class="zip-ready" hidden>Download ZIP</a></div>
+<p id="clean-status" role="status" aria-live="polite"></p>
+</section>
 <div class="progress"><progress id="progress" max="1" value="0"></progress><p id="status" role="status" aria-live="polite">No files selected</p><p id="notice" role="alert"></p></div>
 </aside>
 <section class="panel inspector" aria-label="Selected file"><div id="empty" class="empty"><div class="eyebrow">GET STARTED</div><h2>Your inspection starts here.</h2><p>Choose several files or drag them into the workspace. Select a file to explore its results.</p><p class="muted">Metadata is not proof of origin. Content Credentials signatures are not verified in this release.</p></div>
